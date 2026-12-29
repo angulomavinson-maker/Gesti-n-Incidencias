@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::section})}">
+<head>
+    <title th:text="'Incidencia #' + ${incidencia.id}">Detalle de Incidencia</title>
+</head>
+<body>
+<section class="space-y-6">
+
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="flex items-center gap-3 flex-wrap">
+            <h1 class="text-2xl font-bold tracking-tight text-zinc-100">
+                Incidencia <span class="font-mono text-blue-400" th:text="'#' + ${incidencia.id}">#1</span>
+            </h1>
+            <span th:text="${incidencia.estado}"
+                  th:classappend="${incidencia.estado.name() == 'REGISTRADA'} ? 'bg-zinc-700/60 text-zinc-300 border-zinc-600/40' :
+                                  (${incidencia.estado.name() == 'ASIGNADA'} ? 'bg-violet-500/15 text-violet-400 border-violet-500/20' :
+                                  (${incidencia.estado.name() == 'EN_PROCESO'} ? 'bg-blue-500/15 text-blue-400 border-blue-500/20' :
+                                  (${incidencia.estado.name() == 'RESUELTA'} ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/20' : 'bg-zinc-800 text-zinc-400 border-zinc-700')))"
+                  class="px-2.5 py-0.5 rounded-full text-xs font-medium border">REGISTRADA</span>
+            <span th:text="${incidencia.prioridad}"
+                  th:classappend="${incidencia.prioridad.name() == 'CRITICA'} ? 'bg-red-500/15 text-red-400 border-red-500/20' :
+                                  (${incidencia.prioridad.name() == 'ALTA'} ? 'bg-orange-500/15 text-orange-400 border-orange-500/20' :
+                                  (${incidencia.prioridad.name() == 'MEDIA'} ? 'bg-yellow-500/15 text-yellow-400 border-yellow-500/20' : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/20'))"
+                  class="px-2.5 py-0.5 rounded-full text-xs font-medium border">MEDIA</span>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <a th:href="@{/incidencias}"
+               class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-sm text-zinc-300 hover:text-zinc-100 transition">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i> Volver
+            </a>
+            <form th:if="${(usuario.isAdministrador() or usuario.isSuperAdmin()) and incidencia.estado.name() == 'RESUELTA'}"
+                  th:action="@{/incidencias/{id}/cerrar(id=${incidencia.id})}" method="post"
+                  onsubmit="return confirm('¿Marcar esta incidencia como CERRADA?')">
+                <button type="submit"
+                        class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600/20 border border-emerald-500/40 hover:bg-emerald-600/30 text-sm font-medium text-emerald-300 transition">
+                    <i data-lucide="lock" class="w-4 h-4"></i> Cerrar Incidencia
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Detalle principal -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 space-y-6">
+            <!-- Descripción y metadatos -->
+            <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-5">
+                <div>
+                    <h2 class="text-xs font-medium uppercase tracking-wider text-zinc-500 mb-2">Descripción</h2>
+                    <p class="text-sm text-zinc-100 leading-relaxed whitespace-pre-line" th:text="${incidencia.descripcion}">Descripción</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-zinc-800 text-sm">
+                    <div>
+                        <p class="text-xs text-zinc-500">Tipo</p>
+                        <p class="text-zinc-200 font-medium mt-0.5" th:text="${incidencia.tipo.nombre}">Tipo</p>
+                        <p class="text-xs text-blue-400/90 mt-0.5"
+                           th:if="${incidencia.tipo.areaAtencion != null}"
+                           th:text="'Área: ' + ${incidencia.tipo.areaAtencion.nombre}">Área</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-zinc-500">Ubicación / Espacio</p>
+                        <p class="text-zinc-200 font-medium mt-0.5" th:text="${incidencia.ubicacion.toString()}">Ubicación</p>
+                        <span th:if="${incidencia.ubicacion.esCritico}"
+                              class="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-red-500/15 text-red-400 border border-red-500/20">
+                            Zona Crítica
+                        </span>
+                    </div>
+                    <div>
+                        <p class="text-xs text-zinc-500">Reportante</p>
+                        <p class="text-zinc-200 font-medium mt-0.5" th:text="${incidencia.reportante.nombre}">Reportante</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-zinc-500">Fecha de registro</p>
+                        <p class="text-zinc-200 font-medium mt-0.5" th:text="${#temporals.format(incidencia.fechaRegistro, 'dd/MM/yyyy HH:mm')}">Fecha</p>
+                    </div>
+                    <div th:if="${asignacionActiva != null}">
+                        <p class="text-xs text-zinc-500">Técnico asignado</p>
+                        <p class="text-blue-400 font-medium mt-0.5" th:text="${asignacionActiva.tecnico.nombre}">Técnico</p>
+                    </div>
+                    <div th:if="${incidencia.fechaCierre != null}">
+                        <p class="text-xs text-zinc-500">Fecha de cierre</p>
+                        <p class="text-emerald-400 font-medium mt-0.5" th:text="${#temporals.format(incidencia.fechaCierre, 'dd/MM/yyyy HH:mm')}">Cierre</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Fotografía adjunta -->
+            <div th:if="${incidencia.fotoRuta != null}" class="bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base font-semibold text-zinc-100">Fotografía adjunta</h2>
+                    <a th:href="@{/incidencias/{id}/foto(id=${incidencia.id})}" target="_blank" rel="noopener noreferrer"
+                       class="inline-flex items-center gap-1.5 text-xs text-blue-400 hover:text-blue-300 font-medium transition">
+                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Ver en tamaño completo
+                    </a>
+                </div>
+                <div class="rounded-lg overflow-hidden border border-zinc-800 bg-zinc-950 flex justify-center">
+                    <a th:href="@{/incidencias/{id}/foto(id=${incidencia.id})}" target="_blank" rel="noopener noreferrer">
+                        <img th:src="@{/incidencias/{id}/foto(id=${incidencia.id})}"
+                             alt="Fotografía de la incidencia"
+                             class="max-h-96 object-contain">
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panel Derecho: Historial de Estados -->
+        <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-6 h-fit">
+            <h2 class="text-base font-semibold text-zinc-100 mb-4">Historial de Estados</h2>
+            <div th:if="${!#lists.isEmpty(historiales)}" class="space-y-4 border-l border-zinc-800 pl-4 ml-1 text-xs">
+                <div th:each="h : ${historiales}" class="relative">
+                    <span class="w-2.5 h-2.5 rounded-full bg-blue-500 ring-4 ring-zinc-900 absolute -left-[22px] top-1"></span>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-zinc-500" th:text="${#temporals.format(h.fecha, 'dd/MM/yyyy HH:mm')}">Fecha</span>
+                        <span class="text-zinc-400" th:text="${h.usuario.nombre}">Usuario</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 mt-1.5 flex-wrap">
+                        <span th:if="${h.estadoAnterior != null}"
+                              class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-400 font-mono text-[11px]"
+                              th:text="${h.estadoAnterior}">ANT</span>
+                        <span th:if="${h.estadoAnterior != null}" class="text-zinc-600">→</span>
+                        <span class="px-2 py-0.5 rounded bg-blue-500/15 text-blue-400 font-mono text-[11px]"
+                              th:text="${h.estadoNuevo}">NUEVO</span>
+                    </div>
+                    <p class="text-zinc-300 mt-1.5" th:text="${h.observacion != null ? h.observacion : 'Sin observación'}">Observación</p>
+                </div>
+            </div>
+            <p th:if="${#lists.isEmpty(historiales)}" class="text-xs text-zinc-500 text-center py-4">
+                Sin historial registrado.
+            </p>
+        </div>
+    </div>
+
+</section>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::section})}">
+<head>
+    <title th:text="'Reporte #' + ${reporte.id}">Detalle del Reporte</title>
+</head>
+<body>
+<section class="space-y-6">
+
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="flex items-center gap-3 flex-wrap">
+            <h1 class="text-2xl font-bold tracking-tight text-zinc-100">
+                Reporte <span class="font-mono text-blue-400" th:text="'#' + ${reporte.id}">#1</span>
+            </h1>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-500/15 text-blue-400 border border-blue-500/20"
+                  th:text="${reporte.tipo}">TIPO</span>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <a th:href="@{/admin/reportes}"
+               class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-sm text-zinc-300 hover:text-zinc-100 transition">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i> Reportes
+            </a>
+            <a th:href="@{/admin/reportes/{id}/exportar/csv(id=${reporte.id})}"
+               class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600/20 border border-emerald-500/40 hover:bg-emerald-600/30 text-sm font-medium text-emerald-300 transition">
+                <i data-lucide="download" class="w-4 h-4"></i> Exportar CSV
+            </a>
+        </div>
+    </div>
+
+    <!-- Metadatos -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+            <p class="text-xs text-zinc-500">Periodo</p>
+            <p class="text-sm font-medium text-zinc-100 mt-1">
+                <span th:text="${reporte.fechaInicio}"></span> — <span th:text="${reporte.fechaFin}"></span>
+            </p>
+        </div>
+        <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+            <p class="text-xs text-zinc-500">Generado por</p>
+            <p class="text-sm font-medium text-zinc-100 mt-1" th:text="${reporte.administrador.nombre}">Admin</p>
+        </div>
+        <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+            <p class="text-xs text-zinc-500">Total incidencias encontradas</p>
+            <p class="text-2xl font-bold text-blue-400 mt-0.5" th:text="${#lists.size(incidencias)}">0</p>
+        </div>
+    </div>
+
+    <!-- Resumen Estadístico -->
+    <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
+        <h2 class="text-base font-semibold text-zinc-100 mb-4">Resumen Estadístico</h2>
+        <div th:if="${!#maps.isEmpty(resumen)}" class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="text-xs text-zinc-400 border-b border-zinc-800">
+                    <tr>
+                        <th class="py-2.5 pr-4 font-medium">Categoría</th>
+                        <th class="py-2.5 font-medium text-right">Cantidad</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-800/70">
+                    <tr th:each="entry : ${resumen}" class="hover:bg-zinc-800/30 transition">
+                        <td class="py-2.5 pr-4 text-zinc-200" th:text="${entry.key}">Categoría</td>
+                        <td class="py-2.5 font-mono font-semibold text-zinc-100 text-right" th:text="${entry.value}">0</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <p th:if="${#maps.isEmpty(resumen)}" class="text-sm text-zinc-500 py-4 text-center">
+            No hay incidencias registradas en el periodo seleccionado.
+        </p>
+    </div>
+
+    <!-- Detalle de Incidencias del Periodo -->
+    <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
+        <h2 class="text-base font-semibold text-zinc-100 mb-4">Detalle de Incidencias del Periodo</h2>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="text-xs text-zinc-400 border-b border-zinc-800">
+                    <tr>
+                        <th class="py-3 pr-4 font-medium">ID</th>
+                        <th class="py-3 pr-4 font-medium">Descripción</th>
+                        <th class="py-3 pr-4 font-medium">Tipo</th>
+                        <th class="py-3 pr-4 font-medium">Ubicación</th>
+                        <th class="py-3 pr-4 font-medium">Prioridad</th>
+                        <th class="py-3 pr-4 font-medium">Estado</th>
+                        <th class="py-3 font-medium">Fecha</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-800/70">
+                    <tr th:each="inc : ${incidencias}" class="hover:bg-zinc-800/30 transition">
+                        <td class="py-3 pr-4 font-mono text-xs text-zinc-300">
+                            <a th:href="@{/incidencias/{id}(id=${inc.id})}" class="text-blue-400 hover:text-blue-300" th:text="'#' + ${inc.id}">#1</a>
+                        </td>
+                        <td class="py-3 pr-4 text-zinc-100 max-w-xs truncate" th:text="${inc.descripcion}" th:title="${inc.descripcion}">...</td>
+                        <td class="py-3 pr-4 text-zinc-400 whitespace-nowrap" th:text="${inc.tipo.nombre}">Tipo</td>
+                        <td class="py-3 pr-4 text-zinc-400 whitespace-nowrap" th:text="${inc.ubicacion.toString()}">Ubicación</td>
+                        <td class="py-3 pr-4 whitespace-nowrap">
+                            <span th:text="${inc.prioridad}"
+                                  th:classappend="${inc.prioridad.name() == 'CRITICA'} ? 'bg-red-500/15 text-red-400 border-red-500/20' :
+                                                  (${inc.prioridad.name() == 'ALTA'} ? 'bg-orange-500/15 text-orange-400 border-orange-500/20' :
+                                                  (${inc.prioridad.name() == 'MEDIA'} ? 'bg-yellow-500/15 text-yellow-400 border-yellow-500/20' : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/20'))"
+                                  class="px-2.5 py-0.5 rounded-full text-xs font-medium border">MEDIA</span>
+                        </td>
+                        <td class="py-3 pr-4 whitespace-nowrap">
+                            <span th:text="${inc.estado}"
+                                  th:classappend="${inc.estado.name() == 'REGISTRADA'} ? 'bg-zinc-700/60 text-zinc-300 border-zinc-600/40' :
+                                                  (${inc.estado.name() == 'ASIGNADA'} ? 'bg-violet-500/15 text-violet-400 border-violet-500/20' :
+                                                  (${inc.estado.name() == 'EN_PROCESO'} ? 'bg-blue-500/15 text-blue-400 border-blue-500/20' :
+                                                  (${inc.estado.name() == 'RESUELTA'} ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/20' : 'bg-zinc-800 text-zinc-400 border-zinc-700')))"
+                                  class="px-2.5 py-0.5 rounded-full text-xs font-medium border">REGISTRADA</span>
+                        </td>
+                        <td class="py-3 text-zinc-400 text-xs whitespace-nowrap"
+                            th:text="${#temporals.format(inc.fechaRegistro, 'dd/MM/yyyy HH:mm')}">Fecha</td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(incidencias)}">
+                        <td colspan="7" class="py-8 text-center text-zinc-500 text-sm">
+                            Sin incidencias en este rango de fechas.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</section>
+</body>
+</html>

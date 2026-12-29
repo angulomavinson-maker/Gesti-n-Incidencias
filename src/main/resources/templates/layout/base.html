@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:fragment="layout(title, content)">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:replace="${title}">Sistema de Gestión de Incidencias</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        html { color-scheme: dark; }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex flex-col font-sans antialiased">
+
+    <!-- Topbar -->
+    <header class="h-16 bg-zinc-900/80 backdrop-blur border-b border-zinc-800 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30">
+        <div class="flex items-center gap-3 min-w-0">
+            <button type="button"
+                    onclick="toggleSidebar()"
+                    class="md:hidden p-2 rounded-lg text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 transition"
+                    aria-label="Abrir menú">
+                <i data-lucide="menu" class="w-5 h-5"></i>
+            </button>
+            <a th:href="@{/dashboard}" class="flex items-center gap-2.5 min-w-0 group">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0"
+                      th:style="'background-color:' + (${session.organizacionColor != null ? session.organizacionColor : '#3b82f6'})"></span>
+                <span class="text-base font-semibold tracking-tight text-zinc-100 group-hover:text-white truncate transition"
+                      th:text="${session.organizacionNombre != null ? session.organizacionNombre : 'Sistema de Gestión de Incidencias'}">
+                    Sistema de Gestión de Incidencias
+                </span>
+                <span th:if="${session.organizacionSector != null}"
+                      class="hidden lg:inline-flex px-2 py-0.5 rounded-md text-[11px] font-medium bg-zinc-800 text-zinc-400 border border-zinc-700/70"
+                      th:text="${session.organizacionSector}">SECTOR</span>
+            </a>
+        </div>
+
+        <div class="flex items-center gap-3 sm:gap-4 shrink-0">
+            <div class="text-right hidden sm:block" th:if="${usuarioActual != null}">
+                <p class="text-sm font-medium text-zinc-100 leading-tight" th:text="${usuarioActual.nombre}">Usuario</p>
+                <p class="text-xs text-zinc-400"
+                   th:text="${usuarioActual.rol.nombre == 'SUPER_ADMIN' ? 'Super Administrador' :
+                             (usuarioActual.rol.nombre == 'ADMINISTRADOR' ? 'Administrador' :
+                             (usuarioActual.rol.nombre == 'TECNICO' ? 'Técnico' :
+                             (usuarioActual.rol.nombre == 'REPORTANTE' ? 'Reportante' : usuarioActual.rol.nombre)))}">Rol</p>
+            </div>
+
+            <!-- Notificaciones -->
+            <div class="relative" id="notifWrapper">
+                <button type="button"
+                        onclick="toggleNotifMenu()"
+                        class="p-2 rounded-lg text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 relative transition"
+                        title="Notificaciones">
+                    <i data-lucide="bell" class="w-5 h-5"></i>
+                    <span class="w-2 h-2 bg-blue-500 rounded-full absolute top-1.5 right-1.5"></span>
+                </button>
+                <div id="notifMenu"
+                     class="hidden absolute right-0 mt-2 w-72 bg-zinc-900 border border-zinc-800 rounded-xl shadow-2xl p-3 z-40">
+                    <div class="flex items-center justify-between pb-2 mb-2 border-b border-zinc-800">
+                        <span class="text-xs font-semibold text-zinc-200">Accesos Rápidos</span>
+                        <span class="text-[11px] text-zinc-500"
+                              th:text="${session.organizacionNombre != null ? session.organizacionNombre : 'En línea'}">En línea</span>
+                    </div>
+                    <div class="space-y-1 text-xs">
+                        <a th:href="@{/incidencias}"
+                           class="flex items-center gap-2 px-2.5 py-2 rounded-lg text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100 transition">
+                            <i data-lucide="list" class="w-3.5 h-3.5 text-blue-400"></i>
+                            Consultar todas las incidencias
+                        </a>
+                        <a th:if="${usuarioActual != null and (usuarioActual.isAdministrador() or usuarioActual.isSuperAdmin())}"
+                           th:href="@{/admin/asignaciones}"
+                           class="flex items-center gap-2 px-2.5 py-2 rounded-lg text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100 transition">
+                            <i data-lucide="user-plus" class="w-3.5 h-3.5 text-amber-400"></i>
+                            Revisar pendientes por asignar
+                        </a>
+                        <a th:if="${usuarioActual != null and usuarioActual.isTecnico()}"
+                           th:href="@{/tecnico/mis-incidencias}"
+                           class="flex items-center gap-2 px-2.5 py-2 rounded-lg text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100 transition">
+                            <i data-lucide="wrench" class="w-3.5 h-3.5 text-blue-400"></i>
+                            Gestionar mis incidencias asignadas
+                        </a>
+                        <a th:if="${usuarioActual != null and !usuarioActual.isTecnico()}"
+                           th:href="@{/incidencias/nueva}"
+                           class="flex items-center gap-2 px-2.5 py-2 rounded-lg text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100 transition">
+                            <i data-lucide="plus-circle" class="w-3.5 h-3.5 text-emerald-400"></i>
+                            Registrar nueva incidencia
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cerrar sesión (POST /logout con CSRF automático de Thymeleaf) -->
+            <form th:action="@{/logout}" method="post" class="inline">
+                <button type="submit"
+                        class="p-2 rounded-lg text-zinc-400 hover:bg-zinc-800 hover:text-red-400 transition"
+                        title="Cerrar sesión">
+                    <i data-lucide="log-out" class="w-5 h-5"></i>
+                </button>
+            </form>
+        </div>
+    </header>
+
+    <div class="flex flex-1 relative">
+        <!-- Backdrop móvil -->
+        <div id="sidebarBackdrop"
+             onclick="toggleSidebar()"
+             class="hidden fixed inset-0 bg-black/60 z-20 md:hidden"></div>
+
+        <!-- Sidebar -->
+        <aside id="sidebar"
+               class="hidden md:flex flex-col w-60 bg-zinc-900 border-r border-zinc-800 p-4 space-y-1 shrink-0 fixed md:static inset-y-0 left-0 top-16 md:top-0 z-20">
+            <a th:href="@{/superadmin/organizaciones}"
+               th:if="${usuarioActual != null and usuarioActual.isSuperAdmin()}"
+               th:class="${rutaActual != null and #strings.startsWith(rutaActual, '/superadmin')} ?
+                         'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium bg-blue-600/15 text-blue-400 border-l-2 border-blue-500 transition' :
+                         'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-zinc-400 hover:bg-zinc-800/70 hover:text-zinc-100 transition'">
+                <i data-lucide="building-2" class="w-4 h-4"></i> Organizaciones
+            </a>
+
+            <a th:href="@{/dashboard}"
+               th:if="${usuarioActual == null or !usuarioActual.isSuperAdmin()}"
+               th:class="${rutaActual != null and #strings.startsWith(rutaActual, '/dashboard')} ?
+                         'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium bg-blue-600/15 text-blue-400 border-l-2 border-blue-500 transition' :
+                         'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-zinc-400 hover:bg-zinc-800/70 hover:text-zinc-100 transition'">
+                <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+            </a>
+
+            <a th:href="@{/incidencias}"
+               th:class="${rutaActual != null and #strings.startsWith(rutaActual, '/incidencias') and !#strings.startsWith(rutaActual, '/incidencias/mis')} ?
+                         'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium bg-blue-600/15 text-blue-400 border-l-2 border-blue-500 transition' :
+                         'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-zinc-400 hover:bg-zinc-800/70 hover:text-zinc-100 transition'">
+                <i data-lucide="bell-ring" class="w-4 h-4"></i> Incidencias
+            </a>
+
+            <a th:href="@{/incidencias/mis}"
+               th:if="${usuarioActual != null and usuarioActual.isReportante()}"
+               th:class="${rutaActual != null and #strings.startsWith(rutaActual, '/incidencias/mis')} ?
+                         'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium bg-blue-600/15 text-blue-400 border-l-2 border-blue-500 transition' :
+                         'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-zinc-400 hover:bg-zinc-800/70 hover:text-zinc-100 transition'">
+                <i data-lucide="clipboard-list" class="w-4 h-4"></i> Mis Reportes
+            </a>
+
+            <a th:href="@{/tecnico/mis-incidencias}"
+               th:if="${usuarioActual != null and usuarioActual.isTecnico()}"
+               th:class="${rutaActual != null and #strings.startsWith(rutaActual, '/tecnico')} ?
+                         'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium bg-blue-600/15 text-blue-400 border-l-2 border-blue-500 transition' :
+                         'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-zinc-400 hover:bg-zinc-800/70 hover:text-zinc-100 transition'">
+                <i data-lucide="wrench" class="w-4 h-4"></i> Mis Asignadas
+            </a>
+
+            <a th:href="@{/admin/asignaciones}"
+               th:if="${usuarioActual != null and (usuarioActual.isAdministrador() or usuarioActual.isSuperAdmin())}"
+               th:class="${rutaActual != null and #strings.startsWith(rutaActual, '/admin/asignaciones')} ?
+                         'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium bg-blue-600/15 text-blue-400 border-l-2 border-blue-500 transition' :
+                         'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-zinc-400 hover:bg-zinc-800/70 hover:text-zinc-100 transition'">
+                <i data-lucide="user-plus" class="w-4 h-4"></i> Asignar
+            </a>
+
+            <a th:href="@{/admin/usuarios}"
+               th:if="${usuarioActual != null and (usuarioActual.isAdministrador() or usuarioActual.isSuperAdmin())}"
+               th:class="${rutaActual != null and #strings.startsWith(rutaActual, '/admin/usuarios')} ?
+                         'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium bg-blue-600/15 text-blue-400 border-l-2 border-blue-500 transition' :
+                         'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-zinc-400 hover:bg-zinc-800/70 hover:text-zinc-100 transition'">
+                <i data-lucide="users" class="w-4 h-4"></i> Usuarios
+            </a>
+
+            <a th:href="@{/admin/reportes}"
+               th:if="${usuarioActual != null and (usuarioActual.isAdministrador() or usuarioActual.isSuperAdmin())}"
+               th:class="${rutaActual != null and #strings.startsWith(rutaActual, '/admin/reportes')} ?
+                         'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium bg-blue-600/15 text-blue-400 border-l-2 border-blue-500 transition' :
+                         'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-zinc-400 hover:bg-zinc-800/70 hover:text-zinc-100 transition'">
+                <i data-lucide="file-bar-chart" class="w-4 h-4"></i> Reportes
+            </a>
+        </aside>
+
+        <!-- Contenido principal -->
+        <main class="flex-1 p-5 sm:p-6 md:p-8 overflow-x-hidden">
+            <div th:if="${success}"
+                 class="mb-5 px-4 py-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-sm flex items-center gap-2">
+                <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+                <span th:text="${success}"></span>
+            </div>
+            <div th:if="${exito}"
+                 class="mb-5 px-4 py-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-sm flex items-center gap-2">
+                <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+                <span th:text="${exito}"></span>
+            </div>
+            <div th:if="${error}"
+                 class="mb-5 px-4 py-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-sm flex items-center gap-2">
+                <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+                <span th:text="${error}"></span>
+            </div>
+
+            <div th:replace="${content}"></div>
+        </main>
+    </div>
+
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const backdrop = document.getElementById('sidebarBackdrop');
+            sidebar.classList.toggle('hidden');
+            sidebar.classList.toggle('flex');
+            backdrop.classList.toggle('hidden');
+        }
+
+        function toggleNotifMenu() {
+            const menu = document.getElementById('notifMenu');
+            if (menu) menu.classList.toggle('hidden');
+        }
+
+        document.addEventListener('click', function (e) {
+            const wrapper = document.getElementById('notifWrapper');
+            const menu = document.getElementById('notifMenu');
+            if (wrapper && menu && !wrapper.contains(e.target)) {
+                menu.classList.add('hidden');
+            }
+        });
+
+        lucide.createIcons();
+    </script>
+</body>
+</html>

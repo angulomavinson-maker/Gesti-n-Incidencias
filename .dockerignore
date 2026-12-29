@@ -1,0 +1,27 @@
+# Build outputs
+target/
+*.jar
+*.war
+*.ear
+
+# VCS & IDE
+.git/
+.github/
+.gitignore
+.gitattributes
+.vscode/
+.idea/
+*.iml
+
+# Local runtime data & docs
+uploads/
+db/
+docs/
+*.md
+*.log
+*.zip
+
+# Local secrets (nunca empaquetar en la imagen)
+.env
+.env.*
+!.env.example

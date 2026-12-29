@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::section})}">
+<head>
+    <title>Gestión de Usuarios</title>
+</head>
+<body>
+<section class="space-y-6">
+
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold tracking-tight text-zinc-100">Gestión de Usuarios</h1>
+            <p class="text-sm text-zinc-400 mt-0.5">Administra cuentas, roles y estado de acceso</p>
+        </div>
+        <a th:href="@{/admin/usuarios/nuevo}"
+           class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-zinc-900 border border-zinc-700 hover:bg-zinc-800 text-sm font-medium text-zinc-100 transition">
+            <i data-lucide="user-plus" class="w-4 h-4"></i> Nuevo Usuario
+        </a>
+    </div>
+
+    <!-- Tabla -->
+    <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="text-xs text-zinc-400 border-b border-zinc-800">
+                    <tr>
+                        <th class="py-3 pr-4 font-medium">ID</th>
+                        <th class="py-3 pr-4 font-medium">Nombre</th>
+                        <th class="py-3 pr-4 font-medium">Documento</th>
+                        <th class="py-3 pr-4 font-medium">Correo</th>
+                        <th class="py-3 pr-4 font-medium">Rol</th>
+                        <th class="py-3 pr-4 font-medium">Área de Atención</th>
+                        <th class="py-3 pr-4 font-medium">Estado</th>
+                        <th class="py-3 font-medium">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-800/70">
+                    <tr th:each="u : ${usuarios}" class="hover:bg-zinc-800/30 transition">
+                        <td class="py-3 pr-4 font-mono text-xs text-zinc-400" th:text="'#' + ${u.id}">#1</td>
+                        <td class="py-3 pr-4 text-zinc-100 font-medium whitespace-nowrap" th:text="${u.nombre}">Nombre</td>
+                        <td class="py-3 pr-4 font-mono text-xs text-zinc-400 whitespace-nowrap" th:text="${u.documento}">Doc</td>
+                        <td class="py-3 pr-4 text-zinc-400 whitespace-nowrap" th:text="${u.correo}">correo</td>
+                        <td class="py-3 pr-4 whitespace-nowrap">
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-zinc-800 text-zinc-300 border border-zinc-700"
+                                  th:text="${u.rol.nombre}">Rol</span>
+                        </td>
+                        <td class="py-3 pr-4 text-xs text-zinc-400 whitespace-nowrap"
+                            th:text="${u.areaAtencion != null ? u.areaAtencion.nombre : '—'}">—</td>
+                        <td class="py-3 pr-4 whitespace-nowrap">
+                            <span th:text="${u.estado}"
+                                  th:classappend="${u.estado.name() == 'ACTIVO'} ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/20' : 'bg-red-500/15 text-red-400 border-red-500/20'"
+                                  class="px-2.5 py-0.5 rounded-full text-xs font-medium border">ACTIVO</span>
+                        </td>
+                        <td class="py-3 whitespace-nowrap">
+                            <div class="flex items-center gap-3">
+                                <a th:href="@{/admin/usuarios/{id}/editar(id=${u.id})}"
+                                   class="text-blue-400 hover:text-blue-300 text-xs font-medium transition">Editar</a>
+                                <form th:action="@{/admin/usuarios/{id}/desactivar(id=${u.id})}" method="post"
+                                      th:if="${u.estado.name() == 'ACTIVO'}"
+                                      onsubmit="return confirm('¿Desactivar este usuario?')" class="inline">
+                                    <button type="submit" class="text-red-400 hover:text-red-300 text-xs font-medium transition">Desactivar</button>
+                                </form>
+                                <form th:action="@{/admin/usuarios/{id}/activar(id=${u.id})}" method="post"
+                                      th:if="${u.estado.name() == 'INACTIVO'}"
+                                      onsubmit="return confirm('¿Activar este usuario?')" class="inline">
+                                    <button type="submit" class="text-emerald-400 hover:text-emerald-300 text-xs font-medium transition">Activar</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Paginación -->
+        <nav th:if="${pagina != null and pagina.totalPages > 1}"
+             aria-label="Paginación de usuarios"
+             class="mt-5 pt-4 border-t border-zinc-800 flex items-center justify-center gap-1.5">
+            <a th:href="${pagina.first} ? '#' : @{/admin/usuarios(page=${pagina.number - 1}, size=${pagina.size})}"
+               th:classappend="${pagina.first} ? 'pointer-events-none opacity-40'"
+               class="px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-zinc-300 hover:bg-zinc-800 transition">
+                Anterior
+            </a>
+            <a th:each="i : ${#numbers.sequence(0, pagina.totalPages - 1)}"
+               th:href="@{/admin/usuarios(page=${i}, size=${pagina.size})}"
+               th:text="${i + 1}"
+               th:class="${i == pagina.number} ?
+                         'px-3 py-1.5 rounded-lg bg-blue-600/20 border border-blue-500/40 text-xs font-medium text-blue-400' :
+                         'px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 transition'">
+                1
+            </a>
+            <a th:href="${pagina.last} ? '#' : @{/admin/usuarios(page=${pagina.number + 1}, size=${pagina.size})}"
+               th:classappend="${pagina.last} ? 'pointer-events-none opacity-40'"
+               class="px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-zinc-300 hover:bg-zinc-800 transition">
+                Siguiente
+            </a>
+        </nav>
+    </div>
+
+</section>
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::section})}">
+<head>
+    <title>Dashboard de Gestión - Reportante</title>
+</head>
+<body>
+<section class="space-y-6">
+
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold tracking-tight text-zinc-100">Dashboard de Gestión</h1>
+            <p class="text-sm text-zinc-400 mt-0.5"
+               th:text="'Panel de Reportante · ' + (${session.organizacionNombre != null ? session.organizacionNombre : 'Mis Reportes'})">Panel de Reportante</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <a th:href="@{/incidencias/mis}"
+               class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-sm font-medium text-zinc-300 hover:text-zinc-100 transition">
+                <i data-lucide="history" class="w-4 h-4"></i> Historial Completo
+            </a>
+            <a th:href="@{/incidencias/nueva}"
+               class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-zinc-900 border border-zinc-700 hover:bg-zinc-800 text-sm font-medium text-zinc-100 transition">
+                <i data-lucide="plus" class="w-4 h-4"></i> Nueva Incidencia
+            </a>
+        </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5 flex items-start justify-between">
+            <div>
+                <p class="text-sm text-zinc-400">Mis Reportes</p>
+                <p class="text-3xl font-bold text-zinc-100 mt-1" th:text="${misIncidencias ?: 0}">0</p>
+                <p class="text-xs text-zinc-500 mt-2">Total registrados</p>
+            </div>
+            <i data-lucide="clipboard-list" class="w-5 h-5 text-zinc-400"></i>
+        </div>
+
+        <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5 flex items-start justify-between">
+            <div>
+                <p class="text-sm text-zinc-400">Pendientes</p>
+                <p class="text-3xl font-bold text-amber-400 mt-1" th:text="${pendientes ?: 0}">0</p>
+                <p class="text-xs text-amber-400/80 mt-2">Registradas / asignadas</p>
+            </div>
+            <i data-lucide="clock" class="w-5 h-5 text-amber-400"></i>
+        </div>
+
+        <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5 flex items-start justify-between">
+            <div>
+                <p class="text-sm text-zinc-400">En Proceso</p>
+                <p class="text-3xl font-bold text-blue-400 mt-1" th:text="${enProceso ?: 0}">0</p>
+                <p class="text-xs text-zinc-500 mt-2">Atendidas por técnicos</p>
+            </div>
+            <i data-lucide="wrench" class="w-5 h-5 text-blue-400"></i>
+        </div>
+
+        <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5 flex items-start justify-between">
+            <div>
+                <p class="text-sm text-zinc-400">Resueltas / Cerradas</p>
+                <p class="text-3xl font-bold text-emerald-400 mt-1" th:text="${resueltas ?: 0}">0</p>
+                <p class="text-xs text-emerald-400/80 mt-2">Finalizadas</p>
+            </div>
+            <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400"></i>
+        </div>
+    </div>
+
+    <!-- Tabla de Mis Incidencias -->
+    <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-semibold text-zinc-100">Mis Incidencias</h2>
+            <a th:href="@{/incidencias/nueva}" class="text-xs text-blue-400 hover:text-blue-300 font-medium transition">
+                + Reportar incidencia
+            </a>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="text-xs text-zinc-400 border-b border-zinc-800">
+                    <tr>
+                        <th class="py-3 pr-4 font-medium">ID</th>
+                        <th class="py-3 pr-4 font-medium">Descripción</th>
+                        <th class="py-3 pr-4 font-medium">Ubicación / Espacio</th>
+                        <th class="py-3 pr-4 font-medium">Prioridad</th>
+                        <th class="py-3 pr-4 font-medium">Estado</th>
+                        <th class="py-3 pr-4 font-medium">Fecha</th>
+                        <th class="py-3 font-medium">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-800/70">
+                    <tr th:each="inc : ${incidencias}" class="hover:bg-zinc-800/30 transition">
+                        <td class="py-3 pr-4 font-mono text-xs text-zinc-300" th:text="'#' + ${inc.id}">#1</td>
+                        <td class="py-3 pr-4 text-zinc-100 max-w-md truncate"
+                            th:text="${inc.descripcion}"
+                            th:title="${inc.descripcion}">...</td>
+                        <td class="py-3 pr-4 text-zinc-400 whitespace-nowrap"
+                            th:text="${inc.ubicacion != null ? inc.ubicacion.espacio : 'N/A'}"
+                            th:title="${inc.ubicacion != null ? inc.ubicacion.toString() : ''}">Espacio</td>
+                        <td class="py-3 pr-4 whitespace-nowrap">
+                            <span th:text="${inc.prioridad}"
+                                  th:classappend="${inc.prioridad.name() == 'CRITICA'} ? 'bg-red-500/15 text-red-400 border-red-500/20' :
+                                                  (${inc.prioridad.name() == 'ALTA'} ? 'bg-orange-500/15 text-orange-400 border-orange-500/20' :
+                                                  (${inc.prioridad.name() == 'MEDIA'} ? 'bg-yellow-500/15 text-yellow-400 border-yellow-500/20' : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/20'))"
+                                  class="px-2.5 py-0.5 rounded-full text-xs font-medium border">MEDIA</span>
+                        </td>
+                        <td class="py-3 pr-4 whitespace-nowrap">
+                            <span th:text="${inc.estado}"
+                                  th:classappend="${inc.estado.name() == 'REGISTRADA'} ? 'bg-zinc-700/60 text-zinc-300 border-zinc-600/40' :
+                                                  (${inc.estado.name() == 'ASIGNADA'} ? 'bg-violet-500/15 text-violet-400 border-violet-500/20' :
+                                                  (${inc.estado.name() == 'EN_PROCESO'} ? 'bg-blue-500/15 text-blue-400 border-blue-500/20' :
+                                                  (${inc.estado.name() == 'RESUELTA'} ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/20' : 'bg-zinc-800 text-zinc-400 border-zinc-700')))"
+                                  class="px-2.5 py-0.5 rounded-full text-xs font-medium border">REGISTRADA</span>
+                        </td>
+                        <td class="py-3 pr-4 text-zinc-400 text-xs whitespace-nowrap"
+                            th:text="${#temporals.format(inc.fechaRegistro, 'dd/MM/yyyy HH:mm')}">Fecha</td>
+                        <td class="py-3 whitespace-nowrap">
+                            <a th:href="@{/incidencias/{id}(id=${inc.id})}"
+                               class="text-blue-400 hover:text-blue-300 text-xs font-medium transition">Ver detalle</a>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(incidencias)}">
+                        <td colspan="7" class="py-8 text-center text-zinc-500 text-sm">
+                            No tienes incidencias registradas aún.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</section>
+</body>
+</html>

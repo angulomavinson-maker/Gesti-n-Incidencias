@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::section})}">
+<head>
+    <title>Asignar Incidencias</title>
+</head>
+<body>
+<section class="space-y-6">
+
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold tracking-tight text-zinc-100">Asignar Incidencias</h1>
+            <p class="text-sm text-zinc-400 mt-0.5">Asigna incidencias registradas a los técnicos disponibles</p>
+        </div>
+        <a th:href="@{/dashboard}"
+           class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-sm text-zinc-300 hover:text-zinc-100 transition">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i> Dashboard
+        </a>
+    </div>
+
+    <!-- Tabla -->
+    <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="text-xs text-zinc-400 border-b border-zinc-800">
+                    <tr>
+                        <th class="py-3 pr-4 font-medium">ID</th>
+                        <th class="py-3 pr-4 font-medium">Descripción</th>
+                        <th class="py-3 pr-4 font-medium">Tipo</th>
+                        <th class="py-3 pr-4 font-medium">Ubicación</th>
+                        <th class="py-3 pr-4 font-medium">Reportante</th>
+                        <th class="py-3 font-medium">Asignar a Técnico</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-800/70">
+                    <tr th:each="inc : ${pendientes}" class="hover:bg-zinc-800/30 transition">
+                        <td class="py-3 pr-4 font-mono text-xs text-zinc-300">
+                            <a th:href="@{/incidencias/{id}(id=${inc.id})}" class="text-blue-400 hover:text-blue-300" th:text="'#' + ${inc.id}">#1</a>
+                        </td>
+                        <td class="py-3 pr-4 text-zinc-100 max-w-xs truncate"
+                            th:text="${inc.descripcion}"
+                            th:title="${inc.descripcion}">...</td>
+                        <td class="py-3 pr-4 text-zinc-400 whitespace-nowrap">
+                            <span th:text="${inc.tipo.nombre}">Tipo</span>
+                            <span th:if="${inc.tipo.areaAtencion != null}"
+                                  class="block text-[11px] text-blue-400/90 mt-0.5"
+                                  th:text="${inc.tipo.areaAtencion.nombre}">Área</span>
+                        </td>
+                        <td class="py-3 pr-4 text-zinc-400 whitespace-nowrap" th:text="${inc.ubicacion.toString()}">Ubicación</td>
+                        <td class="py-3 pr-4 text-zinc-400 whitespace-nowrap" th:text="${inc.reportante.nombre}">Reportante</td>
+                        <td class="py-3">
+                            <form th:action="@{/admin/asignaciones/{idIncidencia}/asignar(idIncidencia=${inc.id})}" method="post" class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                                <select name="idTecnico" required
+                                        class="px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-blue-500">
+                                    <option value="">Seleccione técnico</option>
+                                    <option th:each="tec : ${tecnicos}"
+                                            th:value="${tec.id}"
+                                            th:selected="${inc.tipo.areaAtencion != null and tec.areaAtencion != null and inc.tipo.areaAtencion.id == tec.areaAtencion.id}"
+                                            th:text="${tec.nombre + (tec.areaAtencion != null ? ' · ' + tec.areaAtencion.nombre : '') + (inc.tipo.areaAtencion != null and tec.areaAtencion != null and inc.tipo.areaAtencion.id == tec.areaAtencion.id ? ' ★' : '')}"></option>
+                                </select>
+                                <input type="text" name="observacion" placeholder="Observación"
+                                       class="flex-1 min-w-[140px] px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-blue-500">
+                                <button type="submit"
+                                        class="px-3 py-1.5 rounded-lg bg-emerald-600/20 border border-emerald-500/40 hover:bg-emerald-600/30 text-xs font-medium text-emerald-300 whitespace-nowrap transition">
+                                    Asignar
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(pendientes)}">
+                        <td colspan="6" class="py-8 text-center text-zinc-500 text-sm">
+                            No hay incidencias pendientes de asignación.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Paginación -->
+        <nav th:if="${pagina != null and pagina.totalPages > 1}"
+             aria-label="Paginación de asignaciones"
+             class="mt-5 pt-4 border-t border-zinc-800 flex items-center justify-center gap-1.5">
+            <a th:href="${pagina.first} ? '#' : @{/admin/asignaciones(page=${pagina.number - 1}, size=${pagina.size})}"
+               th:classappend="${pagina.first} ? 'pointer-events-none opacity-40'"
+               class="px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-zinc-300 hover:bg-zinc-800 transition">
+                Anterior
+            </a>
+            <a th:each="i : ${#numbers.sequence(0, pagina.totalPages - 1)}"
+               th:href="@{/admin/asignaciones(page=${i}, size=${pagina.size})}"
+               th:text="${i + 1}"
+               th:class="${i == pagina.number} ?
+                         'px-3 py-1.5 rounded-lg bg-blue-600/20 border border-blue-500/40 text-xs font-medium text-blue-400' :
+                         'px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 transition'">
+                1
+            </a>
+            <a th:href="${pagina.last} ? '#' : @{/admin/asignaciones(page=${pagina.number + 1}, size=${pagina.size})}"
+               th:classappend="${pagina.last} ? 'pointer-events-none opacity-40'"
+               class="px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-zinc-300 hover:bg-zinc-800 transition">
+                Siguiente
+            </a>
+        </nav>
+    </div>
+
+</section>
+</body>
+</html>
